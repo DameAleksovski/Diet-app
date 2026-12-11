@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Тежина')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('weight')}"></nav>
+<main>
+    <h1>Телесна тежина</h1>
+
+    <section class="cards">
+        <div class="card">
+            <div class="label">Моментална</div>
+            <div class="big" th:text="${latest != null} ? ${latest.weightKg} + ' kg' : '—'">—</div>
+        </div>
+        <div class="card">
+            <div class="label">Промена од почеток</div>
+            <div class="big" th:text="${change != null} ? (${change > 0} ? '+' : '') + ${change} + ' kg' : '—'">—</div>
+        </div>
+        <div class="card">
+            <div class="label">До целта</div>
+            <div class="big" th:text="${toTarget != null} ? ${toTarget} + ' kg' : '—'">—</div>
+            <div class="muted" th:if="${profile.targetWeightKg == null}"><a th:href="@{/profile}">Постави цел</a></div>
+        </div>
+        <div class="card">
+            <div class="label">BMI</div>
+            <div class="big" th:text="${bmi} ?: '—'">—</div>
+            <div class="muted" th:text="${bmi != null} ? ${bmiCategory} : ''"></div>
+            <div class="muted" th:if="${profile.heightCm == null}"><a th:href="@{/profile}">Внеси висина</a></div>
+        </div>
+    </section>
+
+    <section class="panel" th:if="${chart != null}">
+        <h2>Графикон</h2>
+        <svg class="chart" viewBox="0 0 600 200" preserveAspectRatio="none">
+            <polyline th:attr="points=${chart.points()}" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        </svg>
+        <div class="chart-legend muted">
+            <span th:text="${chart.firstDate()}"></span>
+            <span th:text="'мин ' + ${chart.min()} + ' kg · макс ' + ${chart.max()} + ' kg'"></span>
+            <span th:text="${chart.lastDate()}"></span>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Внеси мерење</h2>
+        <form th:action="@{/weight}" th:object="${weight}" method="post" class="form-grid">
+            <label>Датум <input type="date" th:field="*{date}" required></label>
+            <label>Тежина (kg) <input type="number" step="0.1" min="20" max="400" th:field="*{weightKg}" required></label>
+            <label>Белешка <input type="text" th:field="*{note}" maxlength="200"></label>
+            <button type="submit">Зачувај</button>
+        </form>
+        <ul class="errors" th:if="${#fields.hasErrors('${weight.*}')}">
+            <li th:each="e : ${#fields.errors('${weight.*}')}" th:text="${e}"></li>
+        </ul>
+        <p class="muted">Ако за тој датум веќе има мерење, ќе биде заменето.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Историја</h2>
+        <p th:if="${history.isEmpty()}" class="muted">Нема внесени мерења.</p>
+        <table th:unless="${history.isEmpty()}">
+            <thead><tr><th>Датум</th><th class="num">kg</th><th>Белешка</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="w : ${history}">
+                <td th:text="${#temporals.format(w.date, 'dd.MM.yyyy')}"></td>
+                <td class="num" th:text="${w.weightKg}"></td>
+                <td th:text="${w.note}"></td>
+                <td>
+                    <form th:action="@{/weight/{id}/delete(id=${w.id})}" method="post">
+                        <button class="link danger" type="submit" title="Избриши">✕</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
