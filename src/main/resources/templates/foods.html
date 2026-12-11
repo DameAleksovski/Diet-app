@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Јадења')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('foods')}"></nav>
+<main>
+    <h1>Балканска кујна: калории</h1>
+    <p class="muted">Вредностите се на 100 g и се приближни, бидејќи секој рецепт е малку различен.
+        Ако знаеш точни вредности за твоето јадење, додај го подолу како свое.</p>
+
+    <form method="get" th:action="@{/foods}" class="search">
+        <input type="search" name="q" th:value="${q}" placeholder="Барај: бурек, сарма, ајвар...">
+        <button type="submit">Барај</button>
+        <a th:if="${q}" th:href="@{/foods}">Исчисти</a>
+    </form>
+
+    <p th:if="${groups.isEmpty()}" class="muted">Нема резултати.</p>
+    <section class="panel" th:each="g : ${groups}">
+        <h2 th:text="${g.key}"></h2>
+        <table>
+            <thead><tr><th>Јадење</th><th class="num">kcal/100g</th><th class="num">П</th><th class="num">Ј</th><th class="num">М</th><th>Порција</th><th class="num">kcal/порција</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="i : ${g.value}">
+                <td th:text="${i.name}"></td>
+                <td class="num" th:text="${#numbers.formatDecimal(i.kcalPer100g, 1, 0)}"></td>
+                <td class="num" th:text="${i.proteinPer100g}"></td>
+                <td class="num" th:text="${i.carbsPer100g}"></td>
+                <td class="num" th:text="${i.fatPer100g}"></td>
+                <td th:text="${i.portionLabel} + ' (' + ${i.portionGrams} + ' g)'"></td>
+                <td class="num" th:text="${i.portionKcal()}"></td>
+                <td>
+                    <form th:unless="${i.builtIn}" th:action="@{/foods/{id}/delete(id=${i.id})}" method="post">
+                        <button class="link danger" type="submit" title="Избриши">✕</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="panel">
+        <h2>Додади свое јадење</h2>
+        <form th:action="@{/foods}" th:object="${item}" method="post" class="form-grid">
+            <label>Име <input type="text" th:field="*{name}" maxlength="100" required placeholder="пр. Мамина сарма"></label>
+            <label>Категорија <input type="text" th:field="*{category}" maxlength="50" required></label>
+            <label>kcal на 100 g <input type="number" step="0.1" min="0" max="900" th:field="*{kcalPer100g}" required></label>
+            <label>Протеини /100g <input type="number" step="0.1" min="0" max="100" th:field="*{proteinPer100g}"></label>
+            <label>Јаглехидрати /100g <input type="number" step="0.1" min="0" max="100" th:field="*{carbsPer100g}"></label>
+            <label>Масти /100g <input type="number" step="0.1" min="0" max="100" th:field="*{fatPer100g}"></label>
+            <label>Порција (g) <input type="number" min="1" max="3000" th:field="*{portionGrams}" required></label>
+            <label>Опис на порција <input type="text" th:field="*{portionLabel}" maxlength="50"></label>
+            <button type="submit">Зачувај</button>
+        </form>
+        <ul class="errors" th:if="${#fields.hasErrors('${item.*}')}">
+            <li th:each="e : ${#fields.errors('${item.*}')}" th:text="${e}"></li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

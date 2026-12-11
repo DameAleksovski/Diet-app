@@ -3,13 +3,14 @@
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${title} + ' · Диета'">Диета</title>
+    <title th:text="${title} + ' · Балканска диета'">Балканска диета</title>
     <link rel="stylesheet" th:href="@{/style.css}">
 </head>
 <body>
 <nav th:fragment="nav(active)" class="nav">
-    <span class="brand">🥗 Диета</span>
+    <span class="brand">🫑 Балканска диета</span>
     <a th:href="@{/}" th:classappend="${active == 'food'} ? 'active'">Калории</a>
+    <a th:href="@{/foods}" th:classappend="${active == 'foods'} ? 'active'">Јадења</a>
     <a th:href="@{/weight}" th:classappend="${active == 'weight'} ? 'active'">Тежина</a>
     <a th:href="@{/fitness}" th:classappend="${active == 'fitness'} ? 'active'">Фитнес</a>
     <a th:href="@{/photos}" th:classappend="${active == 'photos'} ? 'active'">Слики</a>

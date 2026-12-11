@@ -45,7 +45,40 @@
     </p>
 
     <section class="panel">
-        <h2>Додади храна</h2>
+        <h2>Брз внес од балканска кујна</h2>
+        <form th:action="@{/food/quick}" method="post" class="form-grid quick">
+            <input type="hidden" name="date" th:value="${day}">
+            <label class="wide">Јадење
+                <select name="itemId" id="itemId" required>
+                    <option value="">— избери јадење —</option>
+                    <optgroup th:each="g : ${catalog}" th:label="${g.key}">
+                        <option th:each="i : ${g.value}" th:value="${i.id}"
+                                th:attr="data-kcal=${i.kcalPer100g},data-portion=${i.portionGrams},data-label=${i.portionLabel}"
+                                th:text="${i.name} + ' (' + ${i.portionLabel} + ', ' + ${i.portionKcal()} + ' kcal)'"></option>
+                    </optgroup>
+                </select>
+            </label>
+            <label>Количина <input type="number" name="amount" id="amount" value="1" step="0.25" min="0.25" max="5000" required></label>
+            <label>Единица
+                <select name="unit" id="unit">
+                    <option value="portion">порции</option>
+                    <option value="g">грамови</option>
+                </select>
+            </label>
+            <label>Оброк
+                <select name="mealType">
+                    <option th:each="m : ${mealTypes}" th:value="${m}" th:text="${m.label}"></option>
+                </select>
+            </label>
+            <button type="submit">Додади</button>
+        </form>
+        <p class="muted"><span id="preview">Избери јадење за да ги видиш калориите.</span>
+            Нема го јадењето? <a th:href="@{/foods}">Додади свое</a>.</p>
+        <p class="errors" th:if="${quickError}" th:text="${quickError}"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Рачен внес</h2>
         <form th:action="@{/food}" th:object="${food}" method="post" class="form-grid">
             <input type="hidden" th:field="*{date}">
             <label>Храна
@@ -128,5 +161,26 @@
         </div>
     </section>
 </main>
+<script>
+(function () {
+    const item = document.getElementById('itemId'), amount = document.getElementById('amount'),
+          unit = document.getElementById('unit'), out = document.getElementById('preview');
+    function update() {
+        const o = item.selectedOptions[0];
+        if (!o || !o.value) { out.textContent = 'Избери јадење за да ги видиш калориите.'; return; }
+        const kcal = parseFloat(o.dataset.kcal), portion = parseFloat(o.dataset.portion), a = parseFloat(amount.value) || 0;
+        const grams = unit.value === 'g' ? a : a * portion;
+        out.textContent = '≈ ' + Math.round(kcal * grams / 100) + ' kcal (' + Math.round(grams) + ' g, 1 ' + o.dataset.label + ' = ' + portion + ' g).';
+    }
+    unit.addEventListener('change', function () {
+        const o = item.selectedOptions[0];
+        if (o && o.value) amount.value = unit.value === 'g' ? o.dataset.portion : 1;
+        amount.step = unit.value === 'g' ? 5 : 0.25;
+        update();
+    });
+    item.addEventListener('change', update);
+    amount.addEventListener('input', update);
+})();
+</script>
 </body>
 </html>

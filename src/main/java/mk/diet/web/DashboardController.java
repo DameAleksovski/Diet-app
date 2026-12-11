@@ -7,6 +7,8 @@ import mk.diet.model.UserProfile;
 import mk.diet.model.WeightEntry;
 import mk.diet.service.BmiCalculator;
 import mk.diet.service.DietService;
+import mk.diet.service.FoodCatalogService;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,9 +21,11 @@ import java.time.LocalDate;
 public class DashboardController {
 
     private final DietService service;
+    private final FoodCatalogService catalog;
 
-    public DashboardController(DietService service) {
+    public DashboardController(DietService service, FoodCatalogService catalog) {
         this.service = service;
+        this.catalog = catalog;
     }
 
     // ---------- Дневник на калории ----------
@@ -47,6 +51,22 @@ public class DashboardController {
         return "redirect:/?date=" + food.getDate();
     }
 
+    /** Брз внес од каталогот на балканска храна. */
+    @PostMapping("/food/quick")
+    public String quickAdd(@RequestParam Long itemId,
+                           @RequestParam double amount,
+                           @RequestParam(defaultValue = "portion") String unit,
+                           @RequestParam MealType mealType,
+                           @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                           RedirectAttributes ra) {
+        try {
+            service.addFood(catalog.toEntry(itemId, amount, !"g".equals(unit), mealType, date));
+        } catch (IllegalArgumentException e) {
+            ra.addFlashAttribute("quickError", e.getMessage());
+        }
+        return "redirect:/?date=" + date;
+    }
+
     @PostMapping("/food/{id}/delete")
     public String deleteFood(@PathVariable Long id, @RequestParam String date) {
         service.deleteFood(id);
@@ -63,6 +83,7 @@ public class DashboardController {
         model.addAttribute("mealTypes", MealType.values());
         model.addAttribute("food", form);
         model.addAttribute("latestWeight", service.latestWeight().orElse(null));
+        model.addAttribute("catalog", catalog.grouped(null));
     }
 
     // ---------- Тежина ----------
