@@ -6,6 +6,7 @@ import mk.diet.model.WeightEntry;
 import mk.diet.repo.FoodEntryRepository;
 import mk.diet.repo.UserProfileRepository;
 import mk.diet.repo.WeightEntryRepository;
+import mk.diet.repo.WorkoutRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,11 +24,14 @@ public class DietService {
     private final FoodEntryRepository foods;
     private final WeightEntryRepository weights;
     private final UserProfileRepository profiles;
+    private final WorkoutRepository workouts;
 
-    public DietService(FoodEntryRepository foods, WeightEntryRepository weights, UserProfileRepository profiles) {
+    public DietService(FoodEntryRepository foods, WeightEntryRepository weights, UserProfileRepository profiles,
+                       WorkoutRepository workouts) {
         this.foods = foods;
         this.weights = weights;
         this.profiles = profiles;
+        this.workouts = workouts;
     }
 
     // ---------- Профил ----------
@@ -46,7 +50,8 @@ public class DietService {
 
     @Transactional(readOnly = true)
     public DailySummary dailySummary(LocalDate date) {
-        return new DailySummary(date, foods.findByDateOrderByMealTypeAscIdAsc(date), getProfile().getDailyCalorieGoal());
+        return new DailySummary(date, foods.findByDateOrderByMealTypeAscIdAsc(date),
+                workouts.findByDateOrderByIdAsc(date), getProfile().getDailyCalorieGoal());
     }
 
     public FoodEntry addFood(FoodEntry entry) {
@@ -82,6 +87,11 @@ public class DietService {
     @Transactional(readOnly = true)
     public List<WeightEntry> weightHistoryAsc() {
         return weights.findAllByOrderByDateAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<WeightEntry> weightOn(LocalDate date) {
+        return weights.findByDate(date);
     }
 
     @Transactional(readOnly = true)

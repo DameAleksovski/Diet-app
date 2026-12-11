@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Фитнес')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('fitness')}"></nav>
+<main>
+    <h1>Фитнес</h1>
+
+    <section class="cards">
+        <div class="card">
+            <div class="label">Тренинзи оваа недела</div>
+            <div class="big" th:text="${week.workouts()}">0</div>
+            <div class="muted" th:text="${week.activeDays()} + ' активни денови'"></div>
+        </div>
+        <div class="card">
+            <div class="label">Минути оваа недела</div>
+            <div class="big" th:text="${week.minutes()} + ' мин'">0</div>
+        </div>
+        <div class="card">
+            <div class="label">Потрошено оваа недела</div>
+            <div class="big" th:text="${week.caloriesBurned()} + ' kcal'">0</div>
+        </div>
+        <div class="card">
+            <div class="label">Последни 30 дена</div>
+            <div class="big" th:text="${month.workouts()} + ' тренинзи'">0</div>
+            <div class="muted" th:text="${month.minutes()} + ' мин · ' + ${month.caloriesBurned()} + ' kcal'"></div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Додади тренинг</h2>
+        <form th:action="@{/fitness}" th:object="${workout}" method="post" class="form-grid">
+            <label>Датум <input type="date" th:field="*{date}" required></label>
+            <label>Вежба / активност
+                <input type="text" th:field="*{name}" placeholder="пр. Бенч прес, Трчање" required maxlength="100">
+            </label>
+            <label>Тип
+                <select th:field="*{type}">
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}"></option>
+                </select>
+            </label>
+            <label>Времетраење (мин) <input type="number" min="0" max="1440" th:field="*{durationMin}"></label>
+            <label>Потрошени kcal <input type="number" min="0" max="10000" th:field="*{caloriesBurned}"></label>
+            <label>Серии <input type="number" min="0" max="100" th:field="*{sets}"></label>
+            <label>Повторувања <input type="number" min="0" max="1000" th:field="*{reps}"></label>
+            <label>Тег (kg) <input type="number" step="0.5" min="0" max="1000" th:field="*{loadKg}"></label>
+            <label>Растојание (km) <input type="number" step="0.01" min="0" max="500" th:field="*{distanceKm}"></label>
+            <label>Белешка <input type="text" th:field="*{note}" maxlength="200"></label>
+            <button type="submit">Додади</button>
+        </form>
+        <ul class="errors" th:if="${#fields.hasErrors('${workout.*}')}">
+            <li th:each="e : ${#fields.errors('${workout.*}')}" th:text="${e}"></li>
+        </ul>
+        <p class="muted">Пополни само што е битно: за теретана серии/повторувања/тег, за кардио времетраење и растојание.
+            Потрошените калории се одземаат од внесените на страницата „Калории“.</p>
+    </section>
+
+    <section class="panel">
+        <h2>Историја (последни 30 дена)</h2>
+        <p th:if="${history.isEmpty()}" class="muted">Сè уште нема тренинзи.</p>
+        <table th:unless="${history.isEmpty()}">
+            <thead><tr><th>Датум</th><th>Тип</th><th>Вежба</th><th>Детали</th><th class="num">мин</th><th class="num">kcal</th><th>Белешка</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="w : ${history}">
+                <td th:text="${#temporals.format(w.date, 'dd.MM.yyyy')}"></td>
+                <td th:text="${w.type.label}"></td>
+                <td th:text="${w.name}"></td>
+                <td th:text="${w.details}"></td>
+                <td class="num" th:text="${w.durationMin} ?: '—'"></td>
+                <td class="num" th:text="${w.caloriesBurned} ?: '—'"></td>
+                <td th:text="${w.note}"></td>
+                <td>
+                    <form th:action="@{/fitness/{id}/delete(id=${w.id})}" method="post">
+                        <button class="link danger" type="submit" title="Избриши">✕</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

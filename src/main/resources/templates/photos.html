@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="mk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Слики од напредокот')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav('photos')}"></nav>
+<main>
+    <h1>Слики од напредокот</h1>
+    <p class="ok" th:if="${ok}" th:text="${ok}"></p>
+    <p class="errors" th:if="${error}" th:text="${error}"></p>
+
+    <section class="panel">
+        <h2>Качи слика</h2>
+        <form th:action="@{/photos}" method="post" enctype="multipart/form-data" class="form-grid">
+            <label>Слика <input type="file" name="file" accept="image/jpeg,image/png,image/webp,image/gif" required></label>
+            <label>Датум <input type="date" name="date" th:value="${today}" required></label>
+            <label>Тежина (kg) <input type="number" step="0.1" min="20" max="400" name="weightKg" th:value="${currentWeight}"></label>
+            <label>Белешка <input type="text" name="note" maxlength="200" placeholder="пр. напред, страна"></label>
+            <button type="submit">Качи</button>
+        </form>
+        <p class="muted">JPG, PNG, WEBP или GIF, до 15 MB. Сликите се чуваат само на твојот компјутер (папка <code>data/photos</code>).</p>
+    </section>
+
+    <section class="panel" th:if="${last != null}">
+        <h2>Пред и потоа</h2>
+        <div class="compare">
+            <figure th:each="p, s : ${ {first, last} }">
+                <img th:src="@{/photos/{id}/file(id=${p.id})}" alt="Слика од напредокот">
+                <figcaption>
+                    <b th:text="${s.first} ? 'Почеток' : 'Последна'"></b> ·
+                    <span th:text="${#temporals.format(p.date, 'dd.MM.yyyy')}"></span>
+                    <span th:if="${p.weightKg != null}" th:text="' · ' + ${p.weightKg} + ' kg'"></span>
+                </figcaption>
+            </figure>
+        </div>
+        <p class="muted" th:if="${first.weightKg != null and last.weightKg != null}"
+           th:with="d=${T(java.lang.Math).round((last.weightKg - first.weightKg) * 10) / 10.0}"
+           th:text="'Промена: ' + (${d > 0} ? '+' : '') + ${d} + ' kg за ' + ${T(java.time.temporal.ChronoUnit).DAYS.between(first.date, last.date)} + ' дена'"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Галерија</h2>
+        <p th:if="${photos.isEmpty()}" class="muted">Сè уште нема слики. Качи ја првата за да го следиш напредокот.</p>
+        <div class="gallery">
+            <figure th:each="p : ${photos}">
+                <a th:href="@{/photos/{id}/file(id=${p.id})}" target="_blank">
+                    <img th:src="@{/photos/{id}/file(id=${p.id})}" loading="lazy" alt="Слика од напредокот">
+                </a>
+                <figcaption>
+                    <span th:text="${#temporals.format(p.date, 'dd.MM.yyyy')}"></span>
+                    <span th:if="${p.weightKg != null}" th:text="' · ' + ${p.weightKg} + ' kg'"></span>
+                    <div class="muted" th:if="${p.note}" th:text="${p.note}"></div>
+                    <form th:action="@{/photos/{id}/delete(id=${p.id})}" method="post">
+                        <button class="link danger" type="submit">Избриши</button>
+                    </form>
+                </figcaption>
+            </figure>
+        </div>
+    </section>
+</main>
+</body>
+</html>
